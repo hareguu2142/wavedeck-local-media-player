@@ -178,10 +178,10 @@ export function AudioPlayerBar() {
       )}
 
       {/* Bottom Mini Player Bar */}
-      <div className="fixed bottom-0 inset-x-0 z-30 h-20 border-t border-zinc-800/90 bg-zinc-950/95 backdrop-blur-xl px-4 flex items-center gap-4">
+      <div className="fixed bottom-0 inset-x-0 z-30 h-24 border-t border-zinc-800/90 bg-zinc-950/95 backdrop-blur-xl px-6 flex items-center gap-6">
         {/* Track Info */}
-        <div className="flex items-center gap-3 w-64 min-w-0">
-          <div className="w-12 h-12 rounded-lg bg-zinc-800 overflow-hidden flex items-center justify-center shrink-0 border border-zinc-700/60">
+        <div className="flex items-center gap-3.5 w-72 min-w-0">
+          <div className="w-14 h-14 rounded-xl bg-zinc-800 overflow-hidden flex items-center justify-center shrink-0 border border-zinc-700/60">
             {currentAudio.thumbnail_path ? (
               <img
                 src={api.getThumbnailUrl(currentAudio.id)}
@@ -189,12 +189,12 @@ export function AudioPlayerBar() {
                 className="w-full h-full object-cover"
               />
             ) : (
-              <Music className="w-5 h-5 text-violet-400" />
+              <Music className="w-6 h-6 text-violet-400" />
             )}
           </div>
           <div className="min-w-0">
-            <div className="text-sm font-semibold text-zinc-100 truncate">{currentAudio.title}</div>
-            <div className="text-xs text-zinc-400 truncate">
+            <div className="text-base font-semibold text-zinc-100 truncate">{currentAudio.title}</div>
+            <div className="text-sm text-zinc-400 truncate">
               {currentAudio.artist || currentAudio.album || currentAudio.file_name}
             </div>
           </div>
@@ -202,15 +202,15 @@ export function AudioPlayerBar() {
 
         {/* Center Controls & Seek */}
         <div className="flex-1 flex flex-col items-center max-w-2xl mx-auto">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-4">
             <button
               onClick={toggleShuffle}
-              className={`p-1.5 rounded-lg transition ${
+              className={`p-2 rounded-lg transition ${
                 shuffle ? 'text-violet-400 bg-violet-500/15' : 'text-zinc-400 hover:text-zinc-100'
               }`}
               title="셔플"
             >
-              <Shuffle className="w-4 h-4" />
+              <Shuffle className="w-5 h-5" />
             </button>
             <button
               onClick={() => {
@@ -220,38 +220,38 @@ export function AudioPlayerBar() {
                   prevTrack();
                 }
               }}
-              className="p-1.5 text-zinc-300 hover:text-white transition"
+              className="p-2 text-zinc-300 hover:text-white transition"
               title="이전 곡"
             >
-              <SkipBack className="w-5 h-5" />
+              <SkipBack className="w-6 h-6" />
             </button>
             <button
               onClick={togglePlay}
-              className="w-9 h-9 rounded-full bg-violet-500 hover:bg-violet-400 text-white flex items-center justify-center shadow-lg shadow-violet-500/30 transition active:scale-95"
+              className="w-11 h-11 rounded-full bg-violet-500 hover:bg-violet-400 text-white flex items-center justify-center shadow-lg shadow-violet-500/30 transition active:scale-95"
               title={isPlaying ? '일시정지' : '재생'}
             >
-              {isPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
+              {isPlaying ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current ml-0.5" />}
             </button>
             <button
               onClick={nextTrack}
-              className="p-1.5 text-zinc-300 hover:text-white transition"
+              className="p-2 text-zinc-300 hover:text-white transition"
               title="다음 곡"
             >
-              <SkipForward className="w-5 h-5" />
+              <SkipForward className="w-6 h-6" />
             </button>
             <button
               onClick={cycleRepeat}
-              className={`p-1.5 rounded-lg transition ${
+              className={`p-2 rounded-lg transition ${
                 repeat !== 'off' ? 'text-violet-400 bg-violet-500/15' : 'text-zinc-400 hover:text-zinc-100'
               }`}
               title={`반복: ${repeat === 'off' ? '끄기' : repeat === 'all' ? '전체' : '한 곡'}`}
             >
-              {repeat === 'one' ? <Repeat1 className="w-4 h-4" /> : <Repeat className="w-4 h-4" />}
+              {repeat === 'one' ? <Repeat1 className="w-5 h-5" /> : <Repeat className="w-5 h-5" />}
             </button>
           </div>
 
-          <div className="w-full flex items-center gap-2.5 mt-1">
-            <span className="text-[11px] text-zinc-400 tabular-nums w-10 text-right">
+          <div className="w-full flex items-center gap-3 mt-1.5">
+            <span className="text-xs text-zinc-400 tabular-nums w-12 text-right">
               {formatDuration(currentTime)}
             </span>
             <input
@@ -270,17 +270,17 @@ export function AudioPlayerBar() {
                 background: `linear-gradient(to right, #8b5cf6 ${progressPct}%, #27272a ${progressPct}%)`,
               }}
             />
-            <span className="text-[11px] text-zinc-400 tabular-nums w-10">
+            <span className="text-xs text-zinc-400 tabular-nums w-12">
               {formatDuration(duration)}
             </span>
           </div>
         </div>
 
         {/* Right Volume & Queue */}
-        <div className="hidden sm:flex items-center gap-2.5 w-64 justify-end">
+        <div className="hidden sm:flex items-center gap-3 w-72 justify-end">
           <button
             onClick={toggleAutoNext}
-            className={`px-2 py-1 rounded-lg text-[11px] font-medium border transition shrink-0 ${
+            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition shrink-0 ${
               autoNext
                 ? 'bg-violet-500/15 text-violet-300 border-violet-500/40'
                 : 'bg-zinc-900 text-zinc-500 border-zinc-800 hover:text-zinc-300'
@@ -291,10 +291,10 @@ export function AudioPlayerBar() {
           </button>
           <button
             onClick={toggleMute}
-            className="p-1.5 text-zinc-400 hover:text-zinc-100 transition"
+            className="p-2 text-zinc-400 hover:text-zinc-100 transition"
             title={muted ? '음소거 해제' : '음소거'}
           >
-            {muted || volume === 0 ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+            {muted || volume === 0 ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
           </button>
           <input
             type="range"
@@ -303,7 +303,7 @@ export function AudioPlayerBar() {
             step={0.02}
             value={muted ? 0 : volume}
             onChange={(e) => setVolume(Number(e.target.value))}
-            className="media-slider w-20"
+            className="media-slider w-24"
             style={{
               background: `linear-gradient(to right, #a78bfa ${(muted ? 0 : volume) * 100}%, #27272a ${
                 (muted ? 0 : volume) * 100
@@ -312,12 +312,12 @@ export function AudioPlayerBar() {
           />
           <button
             onClick={toggleQueueOpen}
-            className={`p-2 rounded-lg transition ${
+            className={`p-2.5 rounded-lg transition ${
               queueOpen ? 'text-violet-400 bg-violet-500/15' : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800'
             }`}
             title="재생 대기열"
           >
-            <ListMusic className="w-4 h-4" />
+            <ListMusic className="w-5 h-5" />
           </button>
         </div>
       </div>

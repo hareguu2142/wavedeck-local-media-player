@@ -246,19 +246,19 @@ export default function App() {
   return (
     <div className="min-h-screen flex bg-zinc-950 text-zinc-100">
       {/* Sidebar */}
-      <aside className="w-60 shrink-0 border-r border-zinc-800/80 bg-zinc-950/90 flex flex-col justify-between p-4 sticky top-0 h-screen">
+      <aside className="w-68 shrink-0 border-r border-zinc-800/80 bg-zinc-950/90 flex flex-col justify-between p-5 sticky top-0 h-screen">
         <div>
-          <div className="flex items-center gap-2.5 px-2 py-2 mb-6">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 flex items-center justify-center shadow-lg shadow-violet-500/25">
-              <Disc3 className="w-5 h-5 text-white" />
+          <div className="flex items-center gap-3 px-2 py-2 mb-7">
+            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 flex items-center justify-center shadow-lg shadow-violet-500/25">
+              <Disc3 className="w-6 h-6 text-white" />
             </div>
             <div>
-              <div className="font-bold tracking-tight text-base leading-none">WaveDeck</div>
-              <div className="text-[11px] text-zinc-500 mt-1">로컬 미디어 플레이어</div>
+              <div className="font-bold tracking-tight text-lg leading-none">WaveDeck</div>
+              <div className="text-xs text-zinc-500 mt-1">로컬 미디어 플레이어</div>
             </div>
           </div>
 
-          <nav className="space-y-1">
+          <nav className="space-y-1.5">
             {navItems.map((item) => {
               const Icon = item.icon;
               const active = tab === item.id;
@@ -266,18 +266,18 @@ export default function App() {
                 <button
                   key={item.id}
                   onClick={() => setTab(item.id)}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition ${
+                  className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-base font-medium transition ${
                     active
                       ? 'bg-violet-500/15 text-violet-300 border border-violet-500/25'
                       : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900'
                   }`}
                 >
-                  <span className="flex items-center gap-2.5">
-                    <Icon className="w-4 h-4" />
+                  <span className="flex items-center gap-3">
+                    <Icon className="w-5 h-5" />
                     {item.label}
                   </span>
                   {item.badge !== undefined && item.badge > 0 && (
-                    <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-zinc-800 text-zinc-400">
+                    <span className="text-xs px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-300">
                       {item.badge}
                     </span>
                   )}
@@ -288,37 +288,37 @@ export default function App() {
         </div>
 
         {/* Quick Actions */}
-        <div className={`space-y-2 ${currentAudio ? 'pb-20' : ''}`}>
+        <div className={`space-y-2.5 ${currentAudio ? 'pb-24' : ''}`}>
           <button
             onClick={() => setFolderModalOpen(true)}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold shadow-lg shadow-violet-600/20 transition"
+            className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold shadow-lg shadow-violet-600/20 transition"
           >
-            <FolderPlus className="w-4 h-4" />
+            <FolderPlus className="w-5 h-5" />
             <span>폴더 추가</span>
           </button>
           <button
             onClick={handleRescan}
             disabled={scanning}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-xs font-medium transition disabled:opacity-50"
+            className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-sm font-medium transition disabled:opacity-50"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${scanning ? 'animate-spin text-violet-400' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${scanning ? 'animate-spin text-violet-400' : ''}`} />
             <span>{scanning ? '스캔 중...' : '라이브러리 재스캔'}</span>
           </button>
         </div>
       </aside>
 
       {/* Main Content */}
-      <main className={`flex-1 min-w-0 flex flex-col ${currentAudio ? 'pb-24' : 'pb-10'}`}>
+      <main className={`flex-1 min-w-0 flex flex-col ${currentAudio ? 'pb-28' : 'pb-12'}`}>
         {/* Top Bar */}
-        <header className="sticky top-0 z-20 backdrop-blur-xl bg-zinc-950/80 border-b border-zinc-800/70 px-6 py-3.5 flex items-center justify-between gap-4">
-          <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+        <header className="sticky top-0 z-20 backdrop-blur-xl bg-zinc-950/80 border-b border-zinc-800/70 px-7 py-4 flex items-center justify-between gap-4">
+          <div className="relative flex-1 max-w-lg">
+            <Search className="w-5 h-5 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="제목, 아티스트, 앨범, 파일명 검색..."
-              className="w-full pl-10 pr-4 py-2 rounded-xl bg-zinc-900/90 border border-zinc-800 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-violet-500/70 transition"
+              className="w-full pl-11 pr-4 py-2.5 rounded-xl bg-zinc-900/90 border border-zinc-800 text-base text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-violet-500/70 transition"
             />
           </div>
 
@@ -326,7 +326,7 @@ export default function App() {
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as 'recent' | 'title' | 'artist')}
-              className="rounded-xl bg-zinc-900 border border-zinc-800 px-3 py-2 text-xs text-zinc-300 focus:outline-none focus:border-violet-500"
+              className="rounded-xl bg-zinc-900 border border-zinc-800 px-3.5 py-2.5 text-sm text-zinc-300 focus:outline-none focus:border-violet-500"
             >
               <option value="recent">최근 추가순</option>
               <option value="title">제목순</option>
@@ -342,7 +342,7 @@ export default function App() {
           </div>
         )}
 
-        <div className="p-6 max-w-7xl w-full mx-auto space-y-8">
+        <div className="p-7 max-w-[1600px] w-full mx-auto space-y-8">
           {/* Empty State Onboarding */}
           {allMedia.length === 0 && tab === 'home' && (
             <div className="rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/40 p-10 text-center space-y-4">
@@ -516,7 +516,7 @@ export default function App() {
               {videoItems.length === 0 ? (
                 <p className="text-sm text-zinc-500 py-10 text-center">표시할 영상 파일이 없습니다.</p>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                   {videoItems.map((item) => (
                     <MediaCard
                       key={item.id}
@@ -981,50 +981,50 @@ function AudioTrackTable({
         {items.map((item, idx) => {
           const active = item.id === currentAudioId;
           return (
-            <div
-              key={item.id}
-              onClick={() => onPlay(item)}
-              className={`group flex items-center gap-3.5 px-4 py-2.5 cursor-pointer transition ${
-                active ? 'bg-violet-500/15' : 'hover:bg-zinc-800/50'
-              }`}
-            >
-              <span className="w-6 text-xs text-zinc-500 text-center tabular-nums">
-                {active && isPlaying ? '▶' : idx + 1}
-              </span>
-              <div className="w-10 h-10 rounded-lg bg-zinc-800 overflow-hidden flex items-center justify-center shrink-0">
-                {item.thumbnail_path ? (
-                  <img src={api.getThumbnailUrl(item.id)} alt={item.title} className="w-full h-full object-cover" />
-                ) : (
-                  <Music className="w-4 h-4 text-zinc-500" />
-                )}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className={`text-sm font-medium truncate ${active ? 'text-violet-300' : 'text-zinc-100'}`}>
-                  {item.title}
+              <div
+                key={item.id}
+                onClick={() => onPlay(item)}
+                className={`group flex items-center gap-4 px-5 py-3.5 cursor-pointer transition ${
+                  active ? 'bg-violet-500/15' : 'hover:bg-zinc-800/50'
+                }`}
+              >
+                <span className="w-7 text-sm text-zinc-500 text-center tabular-nums">
+                  {active && isPlaying ? '▶' : idx + 1}
+                </span>
+                <div className="w-12 h-12 rounded-xl bg-zinc-800 overflow-hidden flex items-center justify-center shrink-0">
+                  {item.thumbnail_path ? (
+                    <img src={api.getThumbnailUrl(item.id)} alt={item.title} className="w-full h-full object-cover" />
+                  ) : (
+                    <Music className="w-5 h-5 text-zinc-500" />
+                  )}
                 </div>
-                <div className="text-xs text-zinc-400 truncate">
-                  {item.artist || '알 수 없는 아티스트'}
-                  {item.album ? ` · ${item.album}` : ''}
+                <div className="min-w-0 flex-1">
+                  <div className={`text-base font-medium truncate ${active ? 'text-violet-300' : 'text-zinc-100'}`}>
+                    {item.title}
+                  </div>
+                  <div className="text-sm text-zinc-400 truncate">
+                    {item.artist || '알 수 없는 아티스트'}
+                    {item.album ? ` · ${item.album}` : ''}
+                  </div>
                 </div>
-              </div>
-              <div className="hidden md:block text-xs text-zinc-500 tabular-nums w-14 text-right">
-                {formatDuration(item.duration_sec)}
-              </div>
-              <div className="flex items-center gap-1 relative" onClick={(e) => e.stopPropagation()}>
-                <button
-                  onClick={() => onAddQueue(item)}
-                  className="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-100 hover:bg-zinc-800 transition"
-                  title="대기열에 추가"
-                >
-                  <ListPlus className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={() => setPlaylistMenuMediaId(playlistMenuMediaId === item.id ? null : item.id)}
-                  className="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-100 hover:bg-zinc-800 transition"
-                  title="플레이리스트에 추가"
-                >
-                  <Plus className="w-4 h-4" />
-                </button>
+                <div className="hidden md:block text-sm text-zinc-500 tabular-nums w-16 text-right">
+                  {formatDuration(item.duration_sec)}
+                </div>
+                <div className="flex items-center gap-1.5 relative" onClick={(e) => e.stopPropagation()}>
+                  <button
+                    onClick={() => onAddQueue(item)}
+                    className="p-2 rounded-lg text-zinc-500 hover:text-zinc-100 hover:bg-zinc-800 transition"
+                    title="대기열에 추가"
+                  >
+                    <ListPlus className="w-5 h-5" />
+                  </button>
+                  <button
+                    onClick={() => setPlaylistMenuMediaId(playlistMenuMediaId === item.id ? null : item.id)}
+                    className="p-2 rounded-lg text-zinc-500 hover:text-zinc-100 hover:bg-zinc-800 transition"
+                    title="플레이리스트에 추가"
+                  >
+                    <Plus className="w-5 h-5" />
+                  </button>
                 {playlistMenuMediaId === item.id && (
                   <div className="absolute right-0 top-9 z-30 w-44 rounded-xl border border-zinc-700 bg-zinc-900 shadow-2xl py-1">
                     {playlists.length === 0 ? (

@@ -323,7 +323,7 @@ export function UploadWorkspace({
           <h2 className="text-sm font-semibold text-zinc-400 flex items-center gap-1.5">
             <Film className="w-4 h-4 text-violet-400" /> 이 폴더의 영상 ({videoItems.length})
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {videoItems.map((item) => (
               <div
                 key={item.id}
