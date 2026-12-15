@@ -7,6 +7,7 @@ import {
   FolderPlus,
   Loader2,
   Music,
+  Pencil,
   Play,
   Plus,
   Subtitles,
@@ -14,7 +15,14 @@ import {
   Upload,
 } from 'lucide-react';
 import { api } from '../lib/api';
-import { formatDuration, formatFileSize, type MediaItem, type PlaylistItem, type UploadBrowseResult } from '../lib/types';
+import {
+  formatDuration,
+  formatFileSize,
+  formatUploadedAt,
+  type MediaItem,
+  type PlaylistItem,
+  type UploadBrowseResult,
+} from '../lib/types';
 import { usePlayerStore } from '../stores/usePlayerStore';
 
 interface UploadWorkspaceProps {
@@ -23,6 +31,8 @@ interface UploadWorkspaceProps {
   refreshSignal: number;
   playlists: PlaylistItem[];
   onAddPlaylist: (playlistId: string, mediaId: string) => void;
+  onRequestRename: (item: MediaItem) => void;
+  onRequestDelete: (item: MediaItem) => void;
   onLibraryChanged: () => void;
   onToast: (msg: string) => void;
 }
@@ -33,6 +43,8 @@ export function UploadWorkspace({
   refreshSignal,
   playlists,
   onAddPlaylist,
+  onRequestRename,
+  onRequestDelete,
   onLibraryChanged,
   onToast,
 }: UploadWorkspaceProps) {
@@ -116,18 +128,6 @@ export function UploadWorkspace({
       onToast(`"${name}" 폴더가 삭제되었습니다.`);
     } catch (err) {
       onToast(err instanceof Error ? err.message : '폴더 삭제에 실패했습니다.');
-    }
-  };
-
-  const handleDeleteItem = async (item: MediaItem) => {
-    if (!window.confirm(`"${item.title}" 파일을 삭제할까요?`)) return;
-    try {
-      await api.deleteUploadedItem(item.id);
-      await loadFolder();
-      onLibraryChanged();
-      onToast('파일이 삭제되었습니다.');
-    } catch (err) {
-      onToast(err instanceof Error ? err.message : '파일 삭제에 실패했습니다.');
     }
   };
 
@@ -358,10 +358,13 @@ export function UploadWorkspace({
                     )}
                   </div>
                 </div>
-                <div className="p-3 flex items-center justify-between gap-2">
+                <div className="p-3.5 flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <div className="text-sm font-medium text-zinc-100 truncate">{item.title}</div>
-                    <div className="text-xs text-zinc-500">{formatFileSize(item.file_size)}</div>
+                    <div className="text-xs text-zinc-500 truncate">
+                      {formatFileSize(item.file_size)}
+                      {item.created_at ? ` · ${formatUploadedAt(item.created_at)}` : ''}
+                    </div>
                   </div>
                   <div className="flex items-center gap-1 relative shrink-0" onClick={(e) => e.stopPropagation()}>
                     <button
@@ -372,7 +375,14 @@ export function UploadWorkspace({
                       <Plus className="w-4 h-4" />
                     </button>
                     <button
-                      onClick={() => handleDeleteItem(item)}
+                      onClick={() => onRequestRename(item)}
+                      className="p-1.5 rounded-lg text-zinc-500 hover:text-sky-300 hover:bg-zinc-800 transition"
+                      title="파일 이름 수정"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => onRequestDelete(item)}
                       className="p-1.5 rounded-lg text-zinc-600 hover:text-red-400 hover:bg-red-500/10 transition"
                       title="파일 삭제"
                     >
@@ -451,6 +461,9 @@ export function UploadWorkspace({
                       {item.album ? ` · ${item.album}` : ''}
                     </div>
                   </div>
+                  <span className="hidden lg:inline text-xs text-zinc-500 tabular-nums shrink-0">
+                    {formatUploadedAt(item.created_at)}
+                  </span>
                   <span className="text-xs text-zinc-500 tabular-nums">{formatDuration(item.duration_sec)}</span>
                   <div className="flex items-center gap-1 relative" onClick={(e) => e.stopPropagation()}>
                     <button
@@ -461,7 +474,14 @@ export function UploadWorkspace({
                       <Plus className="w-4 h-4" />
                     </button>
                     <button
-                      onClick={() => handleDeleteItem(item)}
+                      onClick={() => onRequestRename(item)}
+                      className="p-1.5 rounded-lg text-zinc-500 hover:text-sky-300 hover:bg-zinc-800 transition"
+                      title="파일 이름 수정"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => onRequestDelete(item)}
                       className="p-1.5 rounded-lg text-zinc-600 hover:text-red-400 hover:bg-red-500/10 transition"
                       title="파일 삭제"
                     >

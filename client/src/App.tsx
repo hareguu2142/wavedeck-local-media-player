@@ -12,6 +12,7 @@ import {
   ListMusic,
   ListPlus,
   Music,
+  Pencil,
   Play,
   Plus,
   RefreshCw,
@@ -19,9 +20,17 @@ import {
   Subtitles,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react';
 import { api } from './lib/api';
-import { formatDuration, formatFileSize, type FolderItem, type MediaItem, type PlaylistItem } from './lib/types';
+import {
+  formatDuration,
+  formatFileSize,
+  formatUploadedAt,
+  type FolderItem,
+  type MediaItem,
+  type PlaylistItem,
+} from './lib/types';
 import { usePlayerStore } from './stores/usePlayerStore';
 import { AudioPlayerBar } from './components/AudioPlayerBar';
 import { VideoPlayerModal } from './components/VideoPlayerModal';
@@ -49,6 +58,13 @@ export default function App() {
   const [playlistMenuMediaId, setPlaylistMenuMediaId] = useState<string | null>(null);
   const [draggingPlIndex, setDraggingPlIndex] = useState<number | null>(null);
   const [dragOverPlIndex, setDragOverPlIndex] = useState<number | null>(null);
+
+  // Rename & Delete Modals
+  const [renameTarget, setRenameTarget] = useState<MediaItem | null>(null);
+  const [renameInput, setRenameInput] = useState('');
+  const [renaming, setRenaming] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<MediaItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   // Internal Upload Folder & Global Drag-and-Drop state
   const [uploadSubdir, setUploadSubdir] = useState('');
@@ -205,6 +221,53 @@ export default function App() {
       );
     } catch {
       showToast('순서 저장에 실패했습니다.');
+    }
+  };
+
+  const openRenameModal = (item: MediaItem) => {
+    setPlaylistMenuMediaId(null);
+    setRenameTarget(item);
+    setRenameInput(item.title);
+  };
+
+  const handleConfirmRename = async () => {
+    if (!renameTarget || !renameInput.trim()) return;
+    setRenaming(true);
+    try {
+      await api.renameMedia(renameTarget.id, renameInput.trim());
+      setRenameTarget(null);
+      setRenameInput('');
+      await loadData();
+      setUploadRefreshSignal((n) => n + 1);
+      if (selectedPlaylist) {
+        const res = await api.getPlaylistItems(selectedPlaylist.id);
+        setPlaylistTracks(res.items);
+      }
+      showToast('파일 이름이 수정되었습니다.');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : '파일 이름 수정에 실패했습니다.');
+    } finally {
+      setRenaming(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await api.deleteMedia(deleteTarget.id);
+      setDeleteTarget(null);
+      await loadData();
+      setUploadRefreshSignal((n) => n + 1);
+      if (selectedPlaylist) {
+        const res = await api.getPlaylistItems(selectedPlaylist.id);
+        setPlaylistTracks(res.items);
+      }
+      showToast('파일이 삭제되었습니다.');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : '파일 삭제에 실패했습니다.');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -383,6 +446,8 @@ export default function App() {
               refreshSignal={uploadRefreshSignal}
               playlists={playlists}
               onAddPlaylist={handleAddToPlaylist}
+              onRequestRename={openRenameModal}
+              onRequestDelete={setDeleteTarget}
               onLibraryChanged={loadData}
               onToast={showToast}
             />
@@ -406,6 +471,8 @@ export default function App() {
                         menuOpen={playlistMenuMediaId === item.id}
                         onToggleMenu={() => setPlaylistMenuMediaId(playlistMenuMediaId === item.id ? null : item.id)}
                         onAddPlaylist={handleAddToPlaylist}
+                        onRename={() => openRenameModal(item)}
+                        onDelete={() => setDeleteTarget(item)}
                         onClick={() => handlePlayItem(item)}
                       />
                     ))}
@@ -432,6 +499,8 @@ export default function App() {
                         menuOpen={playlistMenuMediaId === item.id}
                         onToggleMenu={() => setPlaylistMenuMediaId(playlistMenuMediaId === item.id ? null : item.id)}
                         onAddPlaylist={handleAddToPlaylist}
+                        onRename={() => openRenameModal(item)}
+                        onDelete={() => setDeleteTarget(item)}
                         onClick={() => openVideo(item, videoItems)}
                       />
                     ))}
@@ -459,6 +528,8 @@ export default function App() {
                     onPlay={(item) => playAudio(item, audioItems)}
                     onAddQueue={addToQueue}
                     onAddPlaylist={handleAddToPlaylist}
+                    onRename={openRenameModal}
+                    onDelete={setDeleteTarget}
                   />
                 </section>
               )}
@@ -493,6 +564,8 @@ export default function App() {
                   onPlay={(item) => playAudio(item, audioItems)}
                   onAddQueue={addToQueue}
                   onAddPlaylist={handleAddToPlaylist}
+                  onRename={openRenameModal}
+                  onDelete={setDeleteTarget}
                 />
               )}
             </section>
@@ -525,6 +598,8 @@ export default function App() {
                       menuOpen={playlistMenuMediaId === item.id}
                       onToggleMenu={() => setPlaylistMenuMediaId(playlistMenuMediaId === item.id ? null : item.id)}
                       onAddPlaylist={handleAddToPlaylist}
+                      onRename={() => openRenameModal(item)}
+                      onDelete={() => setDeleteTarget(item)}
                       onClick={() => openVideo(item, videoItems)}
                     />
                   ))}
@@ -836,6 +911,109 @@ export default function App() {
         </div>
       )}
 
+      {/* Rename Modal */}
+      {renameTarget && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => !renaming && setRenameTarget(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-900 shadow-2xl p-6 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-semibold text-zinc-100 flex items-center gap-2">
+                <Pencil className="w-4 h-4 text-sky-400" />
+                <span>파일 이름 수정</span>
+              </h3>
+              <button
+                onClick={() => setRenameTarget(null)}
+                className="p-1.5 rounded-lg text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="space-y-2">
+              <p className="text-xs text-zinc-400 truncate">현재 파일: {renameTarget.file_name}</p>
+              <input
+                type="text"
+                autoFocus
+                value={renameInput}
+                onChange={(e) => setRenameInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleConfirmRename();
+                  if (e.key === 'Escape') setRenameTarget(null);
+                }}
+                placeholder="새 파일 이름을 입력하세요 (확장자 자동 유지)"
+                className="w-full rounded-xl bg-zinc-950 border border-zinc-700 px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-violet-500"
+              />
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                onClick={() => setRenameTarget(null)}
+                disabled={renaming}
+                className="px-4 py-2 rounded-xl text-sm text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition"
+              >
+                취소
+              </button>
+              <button
+                onClick={handleConfirmRename}
+                disabled={renaming || !renameInput.trim()}
+                className="px-4 py-2 rounded-xl text-sm font-semibold bg-violet-600 hover:bg-violet-500 disabled:opacity-40 text-white transition"
+              >
+                {renaming ? '저장 중...' : '변경 저장'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirm Modal */}
+      {deleteTarget && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => !deleting && setDeleteTarget(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-900 shadow-2xl p-6 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-semibold text-red-300 flex items-center gap-2">
+                <Trash2 className="w-4 h-4 text-red-400" />
+                <span>파일 삭제 확인</span>
+              </h3>
+              <button
+                onClick={() => setDeleteTarget(null)}
+                className="p-1.5 rounded-lg text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="space-y-1.5 text-sm text-zinc-300">
+              <p className="font-medium text-zinc-100 break-all">&quot;{deleteTarget.file_name}&quot;</p>
+              <p className="text-xs text-zinc-400">이 파일이 디스크와 라이브러리에서 영구적으로 삭제됩니다.</p>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                onClick={() => setDeleteTarget(null)}
+                disabled={deleting}
+                className="px-4 py-2 rounded-xl text-sm text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition"
+              >
+                취소
+              </button>
+              <button
+                onClick={handleConfirmDelete}
+                disabled={deleting}
+                className="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-500 disabled:opacity-40 text-white transition"
+              >
+                {deleting ? '삭제 중...' : '삭제'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Modals & Persistent Player */}
       <AudioPlayerBar />
       <VideoPlayerModal onProgressSaved={loadData} />
@@ -857,6 +1035,8 @@ function MediaCard({
   menuOpen,
   onToggleMenu,
   onAddPlaylist,
+  onRename,
+  onDelete,
   onClick,
 }: {
   item: MediaItem;
@@ -864,6 +1044,8 @@ function MediaCard({
   menuOpen: boolean;
   onToggleMenu: () => void;
   onAddPlaylist: (playlistId: string, mediaId: string) => void;
+  onRename: () => void;
+  onDelete: () => void;
   onClick: () => void;
 }) {
   const progress =
@@ -891,7 +1073,7 @@ function MediaCard({
         )}
 
         <div className="absolute inset-0 bg-black/35 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
-          <div className="w-11 h-11 rounded-full bg-violet-500 text-white flex items-center justify-center shadow-xl">
+          <div className="w-12 h-12 rounded-full bg-violet-500 text-white flex items-center justify-center shadow-xl">
             <Play className="w-5 h-5 fill-current ml-0.5" />
           </div>
         </div>
@@ -921,15 +1103,30 @@ function MediaCard({
           <div className="font-medium text-sm text-zinc-100 truncate">{item.title}</div>
           <div className="text-xs text-zinc-400 truncate">
             {item.type === 'audio' ? item.artist || item.file_name : formatFileSize(item.file_size)}
+            {item.created_at ? ` · ${formatUploadedAt(item.created_at)}` : ''}
           </div>
         </div>
-        <div className="relative shrink-0" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-0.5 relative shrink-0" onClick={(e) => e.stopPropagation()}>
           <button
             onClick={onToggleMenu}
             className="p-1.5 rounded-lg text-zinc-500 hover:text-violet-300 hover:bg-zinc-800 transition"
             title="플레이리스트에 추가"
           >
             <Plus className="w-4 h-4" />
+          </button>
+          <button
+            onClick={onRename}
+            className="p-1.5 rounded-lg text-zinc-500 hover:text-sky-300 hover:bg-zinc-800 transition"
+            title="파일 이름 수정"
+          >
+            <Pencil className="w-4 h-4" />
+          </button>
+          <button
+            onClick={onDelete}
+            className="p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition"
+            title="파일 삭제"
+          >
+            <Trash2 className="w-4 h-4" />
           </button>
           {menuOpen && (
             <div className="absolute right-0 bottom-9 z-30 w-44 rounded-xl border border-zinc-700 bg-zinc-900 shadow-2xl py-1">
@@ -964,6 +1161,8 @@ function AudioTrackTable({
   onPlay,
   onAddQueue,
   onAddPlaylist,
+  onRename,
+  onDelete,
 }: {
   items: MediaItem[];
   currentAudioId?: string;
@@ -974,6 +1173,8 @@ function AudioTrackTable({
   onPlay: (item: MediaItem) => void;
   onAddQueue: (item: MediaItem) => void;
   onAddPlaylist: (playlistId: string, mediaId: string) => void;
+  onRename: (item: MediaItem) => void;
+  onDelete: (item: MediaItem) => void;
 }) {
   return (
     <div className="rounded-2xl border border-zinc-800/80 bg-zinc-900/40 overflow-visible">
@@ -1007,43 +1208,60 @@ function AudioTrackTable({
                     {item.album ? ` · ${item.album}` : ''}
                   </div>
                 </div>
+                <div className="hidden lg:block text-xs text-zinc-500 tabular-nums shrink-0">
+                  {formatUploadedAt(item.created_at)}
+                </div>
                 <div className="hidden md:block text-sm text-zinc-500 tabular-nums w-16 text-right">
                   {formatDuration(item.duration_sec)}
                 </div>
-                <div className="flex items-center gap-1.5 relative" onClick={(e) => e.stopPropagation()}>
+                <div className="flex items-center gap-1 relative" onClick={(e) => e.stopPropagation()}>
                   <button
                     onClick={() => onAddQueue(item)}
                     className="p-2 rounded-lg text-zinc-500 hover:text-zinc-100 hover:bg-zinc-800 transition"
                     title="대기열에 추가"
                   >
-                    <ListPlus className="w-5 h-5" />
+                    <ListPlus className="w-4 h-4" />
                   </button>
                   <button
                     onClick={() => setPlaylistMenuMediaId(playlistMenuMediaId === item.id ? null : item.id)}
-                    className="p-2 rounded-lg text-zinc-500 hover:text-zinc-100 hover:bg-zinc-800 transition"
+                    className="p-2 rounded-lg text-zinc-500 hover:text-violet-300 hover:bg-zinc-800 transition"
                     title="플레이리스트에 추가"
                   >
-                    <Plus className="w-5 h-5" />
+                    <Plus className="w-4 h-4" />
                   </button>
-                {playlistMenuMediaId === item.id && (
-                  <div className="absolute right-0 top-9 z-30 w-44 rounded-xl border border-zinc-700 bg-zinc-900 shadow-2xl py-1">
-                    {playlists.length === 0 ? (
-                      <div className="px-3 py-2 text-xs text-zinc-500">플레이리스트 없음</div>
-                    ) : (
-                      playlists.map((pl) => (
-                        <button
-                          key={pl.id}
-                          onClick={() => onAddPlaylist(pl.id, item.id)}
-                          className="w-full text-left px-3 py-2 text-xs text-zinc-200 hover:bg-violet-500/20 truncate"
-                        >
-                          {pl.name}
-                        </button>
-                      ))
-                    )}
-                  </div>
-                )}
+                  <button
+                    onClick={() => onRename(item)}
+                    className="p-2 rounded-lg text-zinc-500 hover:text-sky-300 hover:bg-zinc-800 transition"
+                    title="파일 이름 수정"
+                  >
+                    <Pencil className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={() => onDelete(item)}
+                    className="p-2 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition"
+                    title="파일 삭제"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                  {playlistMenuMediaId === item.id && (
+                    <div className="absolute right-0 top-10 z-30 w-44 rounded-xl border border-zinc-700 bg-zinc-900 shadow-2xl py-1">
+                      {playlists.length === 0 ? (
+                        <div className="px-3 py-2 text-xs text-zinc-500">플레이리스트 없음</div>
+                      ) : (
+                        playlists.map((pl) => (
+                          <button
+                            key={pl.id}
+                            onClick={() => onAddPlaylist(pl.id, item.id)}
+                            className="w-full text-left px-3 py-2 text-xs text-zinc-200 hover:bg-violet-500/20 truncate"
+                          >
+                            {pl.name}
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
           );
         })}
       </div>

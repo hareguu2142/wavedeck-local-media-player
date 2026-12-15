@@ -52,6 +52,17 @@ export const api = {
       body: JSON.stringify({ positionSec }),
     }),
 
+  renameMedia: (id: string, name: string) =>
+    request<{ item: MediaItem }>(`/api/media/${id}/rename`, {
+      method: 'PATCH',
+      body: JSON.stringify({ name }),
+    }),
+
+  deleteMedia: (id: string) =>
+    request<{ ok: boolean }>(`/api/media/${id}`, {
+      method: 'DELETE',
+    }),
+
   getPlaylists: () => request<{ playlists: PlaylistItem[] }>('/api/playlists'),
 
   createPlaylist: (name: string) =>

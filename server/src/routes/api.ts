@@ -8,6 +8,7 @@ import { pipeline } from 'node:stream/promises';
 import {
   db,
   INTERNAL_UPLOADS_FOLDER_ID,
+  THUMBNAILS_DIR,
   UPLOADS_DIR,
   type FolderRow,
   type MediaItemRow,
@@ -366,6 +367,94 @@ export async function registerApiRoutes(app: FastifyInstance) {
       return { ok: true };
     }
   );
+
+  // Rename media file on disk & update DB
+  app.patch<{ Params: { id: string }; Body: { name: string } }>(
+    '/api/media/:id/rename',
+    async (req, reply) => {
+      const rawName = req.body?.name?.trim();
+      if (!rawName) return reply.code(400).send({ error: '새 파일 이름을 입력해 주세요.' });
+
+      const item = db.prepare('SELECT * FROM media_items WHERE id = ?').get(req.params.id) as
+        | MediaItemRow
+        | undefined;
+      if (!item) return reply.code(404).send({ error: '미디어를 찾을 수 없습니다.' });
+
+      const origExt = path.extname(item.file_path);
+      const cleanInput = rawName.replace(/[<>:"/\\|?*\x00-\x1F]/g, '_').trim();
+      if (!cleanInput || cleanInput === '.' || cleanInput === '..') {
+        return reply.code(400).send({ error: '유효하지 않은 파일 이름입니다.' });
+      }
+
+      const hasSameExt = origExt && cleanInput.toLowerCase().endsWith(origExt.toLowerCase());
+      const newFileName = hasSameExt ? cleanInput : `${cleanInput}${origExt}`;
+      const newTitle = path.basename(newFileName, origExt);
+      const newFilePath = path.join(path.dirname(item.file_path), newFileName);
+
+      if (newFilePath.toLowerCase() !== item.file_path.toLowerCase() && fs.existsSync(newFilePath)) {
+        return reply.code(409).send({ error: '같은 이름의 파일이 이미 존재합니다.' });
+      }
+
+      if (fs.existsSync(item.file_path) && newFilePath !== item.file_path) {
+        await fsp.rename(item.file_path, newFilePath);
+      }
+
+      // If sibling subtitle has same base name, rename it too
+      let newSubtitlePath = item.subtitle_path;
+      if (item.subtitle_path && fs.existsSync(item.subtitle_path)) {
+        const subDir = path.dirname(item.subtitle_path);
+        const subExt = path.extname(item.subtitle_path);
+        const oldStem = path.basename(item.file_path, origExt);
+        const subBase = path.basename(item.subtitle_path, subExt);
+        if (subBase === oldStem) {
+          const candidateSub = path.join(subDir, `${newTitle}${subExt}`);
+          if (!fs.existsSync(candidateSub)) {
+            await fsp.rename(item.subtitle_path, candidateSub);
+            newSubtitlePath = candidateSub;
+          }
+        }
+      }
+
+      const stat = fs.existsSync(newFilePath) ? await fsp.stat(newFilePath) : null;
+      db.prepare(
+        `UPDATE media_items
+         SET file_path = ?, file_name = ?, title = ?, subtitle_path = ?, mtime_ms = ?
+         WHERE id = ?`
+      ).run(
+        newFilePath,
+        newFileName,
+        newTitle,
+        newSubtitlePath,
+        stat ? Math.floor(stat.mtimeMs) : item.mtime_ms,
+        item.id
+      );
+
+      const updated = db.prepare('SELECT * FROM media_items WHERE id = ?').get(item.id) as unknown as MediaItemRow;
+      return { item: updated };
+    }
+  );
+
+  // Delete media file from disk & DB
+  app.delete<{ Params: { id: string } }>('/api/media/:id', async (req, reply) => {
+    const item = db.prepare('SELECT id, file_path, thumbnail_path FROM media_items WHERE id = ?').get(req.params.id) as
+      | { id: string; file_path: string; thumbnail_path: string | null }
+      | undefined;
+
+    if (!item) return reply.code(404).send({ error: '미디어를 찾을 수 없습니다.' });
+
+    if (fs.existsSync(item.file_path)) {
+      await fsp.unlink(item.file_path);
+    }
+    if (item.thumbnail_path && fs.existsSync(item.thumbnail_path)) {
+      const relThumb = path.relative(THUMBNAILS_DIR, path.resolve(item.thumbnail_path));
+      if (!relThumb.startsWith('..') && !path.isAbsolute(relThumb)) {
+        await fsp.unlink(item.thumbnail_path).catch(() => {});
+      }
+    }
+
+    db.prepare('DELETE FROM media_items WHERE id = ?').run(item.id);
+    return { ok: true };
+  });
 
   // HTTP Range Streaming (206 Partial Content)
   app.get<{ Params: { id: string } }>('/api/stream/:id', async (req, reply) => {
