@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/components/audioplayerbar.tsx","./src/components/folderbrowsermodal.tsx","./src/components/uploadworkspace.tsx","./src/components/videoplayermodal.tsx","./src/lib/api.ts","./src/lib/types.ts","./src/stores/useplayerstore.ts"],"version":"5.9.3"}
