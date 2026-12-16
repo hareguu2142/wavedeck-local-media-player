@@ -1,5 +1,5 @@
 @echo off
-setlocal EnableExtensions EnableDelayedExpansion
+setlocal EnableExtensions DisableDelayedExpansion
 chcp 65001 >nul
 title WaveDeck - 로컬 미디어 플레이어
 
@@ -11,16 +11,8 @@ echo   WaveDeck 로컬 미디어 플레이어 시작 중...
 echo ====================================================
 echo.
 
-:: 1. 이미 서버가 실행 중인지 확인 (포트 4000)
-powershell -NoProfile -Command "try { $r = Invoke-RestMethod -Uri 'http://127.0.0.1:4000/api/health' -TimeoutSec 2; if ($r.ok) { exit 0 } else { exit 1 } } catch { exit 1 }" >nul 2>&1
-if %errorlevel%==0 (
-    echo [안내] WaveDeck 서버가 이미 실행 중입니다. 브라우저를 엽니다...
-    start "" "http://localhost:4000"
-    timeout /t 2 >nul
-    exit /b 0
-)
-
-:: 2. Node.js 확인 (동봉된 portable runtime 우선, 없으면 시스템 Node 확인)
+setlocal EnableDelayedExpansion
+:: 1. Node.js 확인 (동봉된 portable runtime 우선, 없으면 시스템 Node 확인)
 if exist "%~dp0runtime\node.exe" (
     set "PATH=%~dp0runtime;%PATH%"
 )
@@ -74,11 +66,23 @@ if "!NODE_OK!"=="0" (
     )
 )
 
-:: 3. 최초 실행 시 패키지 자동 설치
-if not exist "%~dp0server\node_modules" (
-    echo [1/3] 서버 패키지를 처음 설치합니다... ^(약 10~30초 소요^)
-    pushd "%~dp0server"
-    call npm install
+if /i "%~1"=="--setup-only" goto setup
+:: 2. 이미 서버가 실행 중인지 확인 (포트 4000)
+node -e "fetch('http://127.0.0.1:4000/api/health',{signal:AbortSignal.timeout(1500)}).then(r=>r.json()).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" >nul 2>&1
+if %errorlevel%==0 (
+    echo [안내] WaveDeck 서버가 이미 실행 중입니다. 브라우저를 엽니다...
+    start "" "http://localhost:4000"
+
+    exit /b 0
+)
+
+:setup
+:: 3. Use the lockfiles and local cache. Run npm audit separately.
+set "INSTALL_ARGS=ci --prefer-offline --no-audit --no-fund --fetch-retries=2 --fetch-retry-mintimeout=1000 --fetch-timeout=30000"
+if not exist "server\node_modules\.package-lock.json" (
+    echo [1/3] 서버 패키지를 설치합니다...
+    pushd "server"
+    call npm %INSTALL_ARGS%
     if !errorlevel! NEQ 0 (
         popd
         echo [오류] 서버 패키지 설치에 실패했습니다.
@@ -88,10 +92,10 @@ if not exist "%~dp0server\node_modules" (
     popd
 )
 
-if not exist "%~dp0client\node_modules" (
-    echo [2/3] 웹 UI 패키지를 처음 설치합니다... ^(약 10~30초 소요^)
-    pushd "%~dp0client"
-    call npm install
+if not exist "client\node_modules\.package-lock.json" (
+    echo [2/3] 웹 UI 패키지를 설치합니다...
+    pushd "client"
+    call npm %INSTALL_ARGS%
     if !errorlevel! NEQ 0 (
         popd
         echo [오류] 클라이언트 패키지 설치에 실패했습니다.
@@ -102,9 +106,9 @@ if not exist "%~dp0client\node_modules" (
 )
 
 :: 4. 빌드 산출물이 없으면 자동 빌드
-if not exist "%~dp0server\dist\index.js" (
+if not exist "server\dist\index.js" (
     echo [3/3] 서버를 빌드합니다...
-    pushd "%~dp0server"
+    pushd "server"
     call npm run build
     if !errorlevel! NEQ 0 (
         popd
@@ -115,9 +119,9 @@ if not exist "%~dp0server\dist\index.js" (
     popd
 )
 
-if not exist "%~dp0client\dist\index.html" (
+if not exist "client\dist\index.html" (
     echo [3/3] 웹 UI를 빌드합니다...
-    pushd "%~dp0client"
+    pushd "client"
     call npm run build
     if !errorlevel! NEQ 0 (
         popd
@@ -128,6 +132,8 @@ if not exist "%~dp0client\dist\index.html" (
     popd
 )
 
+if /i "%~1"=="--setup-only" exit /b 0
+
 :: 5. 백그라운드에서 서버가 열리면 자동으로 브라우저 띄우기
 start "" /b powershell -NoProfile -WindowStyle Hidden -Command "for ($i=0; $i -lt 20; $i++) { Start-Sleep -Milliseconds 500; try { $r = Invoke-RestMethod -Uri 'http://127.0.0.1:4000/api/health' -TimeoutSec 1; if ($r.ok) { Start-Process 'http://localhost:4000'; break } } catch {} }"
 
@@ -135,7 +141,7 @@ echo.
 echo [실행] 서버를 시작합니다. 종료하려면 이 창을 닫거나 Ctrl+C를 누르세요.
 echo.
 
-pushd "%~dp0server"
+pushd "server"
 node --no-warnings dist\index.js
 popd
 
